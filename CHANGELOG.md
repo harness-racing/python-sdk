@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to the `harness-racing` package are recorded here. The project follows [Semantic Versioning](https://semver.org).
+
+## 1.0.0 (2026-12-22)
+
+The first release, covering all 68 endpoints of the [Harness Racing API](https://harnessracingapi.com) v1.
+
+- `Client` (blocking) and `AsyncClient` (asyncio), with the same resources and calls: reference, account, meetings, racecards, days, changes, results, odds, pool games, archive, horses, drivers, trainers, ratings, statistics, webhooks and the live stream.
+- Responses that behave like their data, with the request id, cache state and rate limits to hand.
+- Pagination that follows `next_cursor` for you (`items()`, `pages()`), page by page so memory stays flat; `async for` on the async client.
+- Retries with backoff on rate limits, server errors and dropped connections, honouring `Retry-After`; a day's quota is never retried, a POST never sent twice.
+- One exception per kind of error, each carrying the API's error code, message, documentation link and request id.
+- Webhook signature checks (`X-Signature`, HMAC-SHA256 with a replay window).
+- The live stream over Server-Sent Events, reconnecting from the last event seen.
+- A poller for `/v1/changes` that asks from `next_since` each time.
+- Whole archive days as CSV or NDJSON files, gzipped or not, read race by race.
+- Fully typed (`py.typed`, mypy strict). One dependency: httpx. Python 3.9 to 3.13.

@@ -1,0 +1,65 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "harness-racing"
+dynamic = ["version"]
+description = "Official Python SDK for the Harness Racing API: trotting and pacing racecards, results, odds, pool games, horse ratings, statistics and a full archive from 19 countries, with webhooks, live streaming and async."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "Developer Data", email = "support@developerdata.net" }]
+keywords = [
+    "harness racing", "harness racing api", "trotting", "trotting api", "travsport", "trot", "pacing", "standardbred",
+    "horse racing", "horse racing api", "racecards", "race results", "racing odds", "racing data", "sports data",
+    "betting", "backtesting", "webhooks", "server-sent events", "asyncio", "sdk", "v75", "v86",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Framework :: AsyncIO",
+    "Topic :: Games/Entertainment",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+dependencies = ["httpx>=0.26,<1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-asyncio>=0.21", "mypy>=1.8"]
+
+[project.urls]
+Homepage = "https://harnessracingapi.com"
+Documentation = "https://harnessracingapi.com/documentation"
+Pricing = "https://harnessracingapi.com/pricing"
+Source = "https://github.com/harness-racing/python-sdk"
+Issues = "https://github.com/harness-racing/python-sdk/issues"
+Changelog = "https://github.com/harness-racing/python-sdk/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/harness_racing/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/harness_racing"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/harness_racing", "tests", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "strict"
+
+[tool.mypy]
+strict = true
+files = ["src/harness_racing"]
