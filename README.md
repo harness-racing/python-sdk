@@ -7,10 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/harness-racing/"><img src="https://img.shields.io/pypi/v/harness-racing.svg" alt="PyPI"></a>
-  <a href="https://pypi.org/project/harness-racing/"><img src="https://img.shields.io/pypi/pyversions/harness-racing.svg" alt="Python versions"></a>
-  <a href="https://pepy.tech/project/harness-racing"><img src="https://static.pepy.tech/badge/harness-racing/month" alt="Downloads"></a>
-  <a href="https://github.com/harness-racing/python-sdk/actions/workflows/tests.yml"><img src="https://github.com/harness-racing/python-sdk/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+
   <img src="https://img.shields.io/badge/typed-mypy%20strict-blue.svg" alt="Typed">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue.svg" alt="MIT licence"></a>
 </p>
@@ -638,8 +635,6 @@ Both, and monté too: every race carries its `gait` and its `start` (autostart o
 **Are ids stable?**
 Yes. A horse, driver, trainer or racecourse keeps one id across the countries and sources it appears in, and a race keeps its id from card to result.
 
-**Can I use the data commercially?**
-Yes, in your own apps, sites and models, and show the results to your users. Reselling or republishing the data itself is not allowed. The terms are at [harnessracingapi.com/terms](https://harnessracingapi.com/terms).
 
 **Is there a PHP SDK?**
 Yes: [harness-racing/php-sdk](https://github.com/harness-racing/php-sdk), `composer require harness-racing/php-sdk`.
