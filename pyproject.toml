@@ -10,7 +10,7 @@ readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.9"
-authors = [{ name = "Developer Data", email = "support@developerdata.net" }]
+authors = [{ name = "Harness Racing API" }]
 keywords = [
     "harness racing", "harness racing api", "trotting", "trotting api", "travsport", "trot", "pacing", "standardbred",
     "horse racing", "horse racing api", "racecards", "race results", "racing odds", "racing data", "sports data",

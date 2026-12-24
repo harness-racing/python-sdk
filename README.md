@@ -640,7 +640,7 @@ Yes. A horse, driver, trainer or racecourse keeps one id across the countries an
 Yes: [harness-racing/php-sdk](https://github.com/harness-racing/php-sdk), `composer require harness-racing/php-sdk`.
 
 **Where do I get help?**
-[support@developerdata.net](mailto:support@developerdata.net), or the support page at [harnessracingapi.com/support](https://harnessracingapi.com/support). Quote the request id (`response.request_id` or `e.request_id`) and it is found in seconds.
+Use the support page at [harnessracingapi.com/support](https://harnessracingapi.com/support). Quote the request id (`response.request_id` or `e.request_id`) and it is found in seconds.
 
 ## Contributing
 
@@ -653,6 +653,5 @@ The SDK is MIT licensed, see [LICENSE](LICENSE). The data the API serves is lice
 ---
 
 <p align="center">
-  Built and run by <a href="https://developerdata.net">Developer Data</a>.<br>
   <a href="https://harnessracingapi.com"><strong>Harness Racing API</strong></a>: the trotting and pacing data API for 19 countries.
 </p>
