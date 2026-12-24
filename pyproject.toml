@@ -12,9 +12,9 @@ license-files = ["LICENSE"]
 requires-python = ">=3.9"
 authors = [{ name = "Harness Racing API" }]
 keywords = [
-    "harness racing", "harness racing api", "trotting", "trotting api", "travsport", "trot", "pacing", "standardbred",
+    "harness racing", "harness racing api", "trotting", "trotting api", "trot", "pacing", "standardbred",
     "horse racing", "horse racing api", "racecards", "race results", "racing odds", "racing data", "sports data",
-    "betting", "backtesting", "webhooks", "server-sent events", "asyncio", "sdk", "v75", "v86",
+    "backtesting", "webhooks", "server-sent events", "asyncio", "sdk", "v75", "v86",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

@@ -72,7 +72,7 @@ for race in hr.results.yesterday(country="SE").items():
 | **Pool games** | V75, V85, V86, V64, V65, GS75, V5, V4 and V3: legs, winning numbers and payouts |
 | **Horses and people** | One id per horse, driver and trainer across every country they race in, with careers, earnings and starts |
 | **Statistics** | Speed figures, nightly horse ratings, form guides, draw bias, start method, par times, track records, breaks, head to head, driver and trainer strike rates and profit, favourites, odds bands, trends |
-| **Context** | Weather at the race hour, public holidays, going and temperature where the source gives them |
+| **Context** | Weather at the race hour, public holidays, going and temperature where they are recorded |
 | **Delivery** | REST, webhooks, Server-Sent Events, whole-day CSV and NDJSON files, an [MCP server](#ai-assistants-and-mcp) for AI assistants |
 
 ## Install
@@ -633,7 +633,7 @@ Results are read as each country publishes them, and `hr.reference.status()` sho
 Both, and monté too: every race carries its `gait` and its `start` (autostart or standing).
 
 **Are ids stable?**
-Yes. A horse, driver, trainer or racecourse keeps one id across the countries and sources it appears in, and a race keeps its id from card to result.
+Yes. A horse, driver, trainer or racecourse keeps one id in every country it appears in, and a race keeps its id from card to result.
 
 
 **Is there a PHP SDK?**

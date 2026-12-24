@@ -54,7 +54,7 @@ class Reference(_Resource[R]):
 
     def racecourses(self, country: Countries = None, *, limit: Optional[int] = None, cursor: Optional[str] = None,
                     page: Optional[int] = None) -> R:
-        """``GET /v1/racecourses``: every racecourse with results, one id each however a source spells it."""
+        """``GET /v1/racecourses``: every racecourse with results, one id each, whatever name it runs under."""
         return self._get("/v1/racecourses", country=country, limit=limit, cursor=cursor, page=page)
 
     def racecourse(self, id: str) -> R:  # noqa: A002
