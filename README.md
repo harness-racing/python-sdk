@@ -78,7 +78,7 @@ for race in hr.results.yesterday(country="SE").items():
 ## Install
 
 ```bash
-pip install harness-racing
+pip install git+https://github.com/harness-racing/python-sdk
 ```
 
 Then get a key. The free key takes a minute at **[harnessracingapi.com/account](https://harnessracingapi.com/account)** and reads yesterday's results for every country, every runner.
@@ -139,7 +139,7 @@ asyncio.run(main())
 |---|---|
 | **Free** | Yesterday's results, every country and runner; countries, racecourses, coverage, status; pool games for yesterday |
 | **Live** | Today and the cards ahead, the last 30 days of results, the race-day bundle, changes, odds and price history, game form, webhooks and the live stream |
-| **Archive** | The whole history: results and meetings over any span, whole-day files, search, horses, drivers and trainers |
+| **Archive** | The whole history: results and meetings as far back as held, whole-day files, search, horses, drivers and trainers |
 | **Complete** | Live and Archive together |
 | **Analyst** | Everything, plus ratings and every statistics endpoint, pool shares and payouts |
 
@@ -214,8 +214,11 @@ hr.games.form(game_id)   # every leg's runners with form, days off, driver and t
 ### The archive, pandas and backtesting
 
 ```python
-# results and meetings over any span, as far back as held (Archive plan)
-for race in hr.archive.results("2024-01-01", "2024-12-31", country="SE").items():
+# every result between two days, as far back as held (Archive plan)
+for race in hr.archive.every_result("2024-01-01", "2024-12-31", country="SE"):
+    ...
+# the same call as the API has it: at most 31 days at a time
+for race in hr.archive.results("2025-01-01", "2025-01-31", country="SE").items():
     ...
 hr.archive.meetings("2025-01-01", "2025-01-31", country="FR")
 
@@ -381,7 +384,7 @@ All 68 endpoints of API v1. The full reference, with every field and a real exam
 
 | SDK call | Endpoint | Plan | What it gives |
 |---|---|---|---|
-| `hr.archive.results("2025-01-01", "2025-01-31")` | `GET /v1/archive/results` | Archive | Every result between two days, by country or racecourse, as far back as we hold. For a backtest over months or years, /v1/archive/days/{date} gives a whole day as one file, one call a day. |
+| `hr.archive.results("2025-01-01", "2025-01-31")` | `GET /v1/archive/results` | Archive | Every result between two days, by country or racecourse, as far back as we hold, at most 31 days a call. `hr.archive.every_result()` walks a longer span for you. For a backtest over months or years, /v1/archive/days/{date} gives a whole day as one file, one call a day. |
 | `hr.archive.download_day("2025-06-01", "csv.gz")` | `GET /v1/archive/days/{date}` | Archive | One day from every country in one download: CSV (a row per runner) or NDJSON (a race a line), each also gzipped. |
 | `hr.archive.meetings("2025-01-01", "2025-01-31")` | `GET /v1/archive/meetings` | Archive | Every meeting between two days, with its race count. |
 | `hr.archive.search("Pommeau", "horse")` | `GET /v1/search` | Archive | Find horses, drivers, trainers and racecourses by name. |
@@ -479,7 +482,7 @@ Lists come a page at a time (at most 50 items; the race-day bundle 10 meetings) 
 
 ```python
 # every item of every page, fetched as you go
-for race in hr.archive.results("2025-01-01", "2025-03-31", country="FR").items():
+for race in hr.archive.results("2025-01-01", "2025-01-31", country="FR").items():
     ...
 
 # stop after 200

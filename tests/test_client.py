@@ -187,3 +187,11 @@ def test_context_manager_closes(q):
     with harness_racing.Client("k", http_client=httpx.Client(transport=httpx.MockTransport(q.handler))) as c:
         q.page([])
         c.reference.countries()
+
+
+def test_every_result_goes_31_days_at_a_time(hr, q):
+    q.page([{"id": "a"}], next_cursor="c1").page([{"id": "b"}]).page([{"id": "c"}])
+    assert [r["id"] for r in hr.archive.every_result("2025-01-01", date(2025, 2, 10), "SE")] == ["a", "b", "c"]
+    asked = [(q.query(n)["from"], q.query(n)["to"], q.query(n).get("cursor")) for n in range(3)]
+    assert asked == [("2025-01-01", "2025-01-31", None), ("2025-01-01", "2025-01-31", "c1"), ("2025-02-01", "2025-02-10", None)]
+    assert q.query(2)["country"] == "SE" and list(hr.archive.every_result("2025-02-01", "2025-01-01")) == []

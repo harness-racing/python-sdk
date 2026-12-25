@@ -8,7 +8,7 @@ import asyncio
 import gzip
 import json
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable, Generic, Iterator, Optional, Sequence, TypeVar, Union
 
@@ -233,13 +233,14 @@ class Games(_Resource[R]):
 
 
 class Archive(_Resource[R]):
-    """The archive: results and meetings over any span, whole days as files, and search. Archive plan and up."""
+    """The archive: results and meetings as far back as held, whole days as files, and search. Archive plan and up."""
 
     FORMATS = ("json", "csv", "ndjson", "csv.gz", "ndjson.gz")
 
     def results(self, from_: DateLike, to: DateLike, country: Countries = None, racecourse: Optional[str] = None, *,
                 limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None) -> R:
-        """``GET /v1/archive/results``: every result between two days, as far back as held."""
+        """``GET /v1/archive/results``: every result between two days, at most 31 days a call.
+        For longer, use :meth:`every_result`."""
         return self._get("/v1/archive/results", **{"from": from_}, to=to, country=country, racecourse=racecourse,
                          limit=limit, cursor=cursor, page=page)
 
@@ -257,6 +258,15 @@ class Archive(_Resource[R]):
                limit: Optional[int] = None) -> R:
         """``GET /v1/search``: horses, drivers, trainers and racecourses by name (at least 3 letters)."""
         return self._get("/v1/search", q=q, type=type, country=country, limit=limit)
+
+    @staticmethod
+    def _spans(from_: DateLike, to: DateLike) -> Iterator[tuple[str, str]]:
+        """The days between two dates, in the pieces of 31 the API takes."""
+        at, last = (d.date() if isinstance(d, datetime) else d if isinstance(d, date) else date.fromisoformat(d) for d in (from_, to))
+        while at <= last:
+            end = min(last, at + timedelta(days=30))
+            yield at.isoformat(), end.isoformat()
+            at = end + timedelta(days=1)
 
     def _file_params(self, date: DateLike, format: str, country: Countries) -> dict[str, Any]:  # noqa: A002
         if format not in self.FORMATS or format == "json":
@@ -290,6 +300,11 @@ class SyncArchive(Archive[Response]):
         race a line as ``/v1/results`` gives it; add ``.gz`` for it gzipped. Returns the bytes, or the path saved to."""
         return _file(self._c.download("/v1/archive/days/{date}", self._file_params(date, format, country)), save_to)
 
+    def every_result(self, from_: DateLike, to: DateLike, country: Countries = None, racecourse: Optional[str] = None) -> Iterator[Any]:
+        """Every result between two days, however far apart: ``results`` 31 days at a time, fetched as you go."""
+        for start, end in self._spans(from_, to):
+            yield from self.results(start, end, country, racecourse).items()
+
     def day_races(self, date: DateLike, country: Countries = None) -> Iterator[dict[str, Any]]:
         """Every race of a day from its gzipped NDJSON file, one at a time: a whole day in one call."""
         body = self.download_day(date, "ndjson.gz", country)
@@ -301,6 +316,13 @@ class AsyncArchive(Archive[Awaitable[AsyncResponse]]):
     async def download_day(self, date: DateLike, format: str = "csv", country: Countries = None,  # noqa: A002
                            save_to: Union[str, Path, None] = None) -> Union[bytes, Path]:
         return _file(await self._c.download("/v1/archive/days/{date}", self._file_params(date, format, country)), save_to)
+
+    async def every_result(self, from_: DateLike, to: DateLike, country: Countries = None, racecourse: Optional[str] = None) -> AsyncIterator[Any]:
+        """As :meth:`SyncArchive.every_result`, with ``async for``."""
+        for start, end in self._spans(from_, to):
+            page = await self.results(start, end, country, racecourse)
+            async for race in page.items():
+                yield race
 
     async def day_races(self, date: DateLike, country: Countries = None) -> AsyncIterator[dict[str, Any]]:
         body = await self.download_day(date, "ndjson.gz", country)

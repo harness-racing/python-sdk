@@ -31,3 +31,9 @@ async def test_async_stats_and_people(ahr, q):
     await ahr.trainers.get("hr_tr_1")
     assert q.query(0) == {"racecourse": "hr_tk_1", "distance": "2140", "start": "autostart"}
     assert q.path(1) == "/v1/trainers/hr_tr_1"
+
+
+@pytest.mark.asyncio
+async def test_async_every_result(ahr, q):
+    q.page([{"id": "a"}]).page([{"id": "b"}])
+    assert [r["id"] async for r in ahr.archive.every_result("2025-01-01", "2025-02-01")] == ["a", "b"]
