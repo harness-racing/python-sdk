@@ -78,7 +78,7 @@ for race in hr.results.yesterday(country="SE").items():
 ## Install
 
 ```bash
-pip install git+https://github.com/harness-racing/python-sdk
+pip install harness-racing
 ```
 
 Then get a key. The free key takes a minute at **[harnessracingapi.com/account](https://harnessracingapi.com/account)** and reads yesterday's results for every country, every runner.
