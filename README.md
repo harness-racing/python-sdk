@@ -651,7 +651,7 @@ Issues and pull requests are welcome. Run `pytest` and `mypy` before you send on
 
 ## Licence
 
-The SDK is MIT licensed, see [LICENSE](LICENSE). The data the API serves is licensed under the [API's terms](https://harnessracingapi.com/terms).
+The SDK is MIT licensed, see [LICENSE](LICENSE).
 
 ---
 

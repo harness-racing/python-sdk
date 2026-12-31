@@ -2,6 +2,10 @@
 
 All notable changes to the `harness-racing` package are recorded here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.1.1
+
+- The README is brought up to date. The code is the same.
+
 ## 1.1.0
 
 - New: `archive.every_result()` walks results between two days however far apart. The API takes at most 31 days a call, so the longer spans the README showed for `archive.results()` were refused.
