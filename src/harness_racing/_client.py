@@ -39,9 +39,9 @@ _IDEMPOTENT = {"GET", "HEAD", "DELETE"}
 
 def _scalar(name: str, v: Any) -> str:
     """One value as the API reads it: lists comma separated, booleans as true or false, dates as YYYY-MM-DD and
-    times (``since``) as ISO 8601 in UTC."""
+    times (``since`` and ``updated_since``) as ISO 8601 in UTC."""
     if isinstance(v, datetime):
-        if name == "since":
+        if name in ("since", "updated_since"):
             v = v if v.tzinfo else v.replace(tzinfo=timezone.utc)
             return str(v.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
         return v.date().isoformat()

@@ -53,9 +53,12 @@ class Reference(_Resource[R]):
         return self._get("/v1/countries/{code}", code=code.upper())
 
     def racecourses(self, country: Countries = None, *, limit: Optional[int] = None, cursor: Optional[str] = None,
-                    page: Optional[int] = None) -> R:
-        """``GET /v1/racecourses``: every racecourse with results, one id each, whatever name it runs under."""
-        return self._get("/v1/racecourses", country=country, limit=limit, cursor=cursor, page=page)
+                    page: Optional[int] = None, near: Optional[str] = None, radius_km: Optional[float] = None) -> R:
+        """``GET /v1/racecourses``: every racecourse with results, one id each, whatever name it runs under. ``near``:
+        a position as latitude and longitude, such as ``59.37,18.00``. The nearest racecourse comes first.
+        ``radius_km``: with ``near``: only racecourses within this many kilometres."""
+        return self._get("/v1/racecourses", country=country, limit=limit, cursor=cursor, page=page, near=near,
+                         radius_km=radius_km)
 
     def racecourse(self, id: str) -> R:  # noqa: A002
         """``GET /v1/racecourses/{id}``: one racecourse, its circuit and how many races are held there."""
@@ -65,9 +68,11 @@ class Reference(_Resource[R]):
         """``GET /v1/coverage``: what is held against what was raced, country by country and season by season since 2015."""
         return self._get("/v1/coverage", country=country)
 
-    def status(self) -> R:
-        """``GET /v1/status``: whether results are arriving, country by country, and when each last landed."""
-        return self._get("/v1/status")
+    def status(self, *, country: Countries = None, days: Optional[int] = None) -> R:
+        """``GET /v1/status``: whether results are arriving, country by country, and when each last landed.
+        ``country``: one or more two-letter country codes. ``days``: how many days back the delay of results is
+        measured over, 1 to 30. 14 when left out."""
+        return self._get("/v1/status", country=country, days=days)
 
 
 class Account(_Resource[R]):
@@ -77,6 +82,13 @@ class Account(_Resource[R]):
         """``GET /v1/usage``: your plan, calls today, your limits and when they reset. Never counts against them."""
         return self._get("/v1/usage")
 
+    def faq(self, q: Optional[str] = None, *, group: Optional[str] = None, page: Optional[int] = None,
+            per_page: Optional[int] = None) -> R:
+        """``GET /v1/faq``: answers about keys, plans, limits, errors and the data, found by a question in plain
+        words. It does not count as a call. ``q``: a question, or a few words. ``group``: one group of answers.
+        ``per_page``: answers a page, up to 50. No plan needed."""
+        return self._get("/v1/faq", q=q, group=group, page=page, per_page=per_page)
+
 
 # ------------------------------------------------------------------------------------------------------------ racecards
 
@@ -85,9 +97,14 @@ class Meetings(_Resource[R]):
     """Race meetings: one racecourse on one local day. Live plan and up."""
 
     def list(self, date: Optional[DateLike] = None, country: Countries = None, *, limit: Optional[int] = None,
-             cursor: Optional[str] = None, page: Optional[int] = None) -> R:
-        """``GET /v1/meetings``: the meetings of a day, with their race counts and first start."""
-        return self._get("/v1/meetings", date=date, country=country, limit=limit, cursor=cursor, page=page)
+             cursor: Optional[str] = None, page: Optional[int] = None, from_: Optional[DateLike] = None,
+             to: Optional[DateLike] = None, status: Union[str, Sequence[str], None] = None,
+             racecourse: Optional[str] = None) -> R:
+        """``GET /v1/meetings``: the meetings of a day, with their race counts and first start. ``from_``: the first
+        of several days, in place of ``date``. ``to``: the last of several days. ``status``: one or more of
+        ``declared``, ``racing`` and ``finished``. ``racecourse``: a racecourse id, such as ``hr_tk_rgvaf8vv``."""
+        return self._get("/v1/meetings", date=date, country=country, limit=limit, cursor=cursor, page=page,
+                         **{"from": from_}, to=to, status=status, racecourse=racecourse)
 
     def get(self, id: str) -> R:  # noqa: A002
         """``GET /v1/meetings/{id}``: one meeting with every race on its card."""
@@ -98,27 +115,45 @@ class Racecards(_Resource[R]):
     """Racecards and races: every declared runner, driver, trainer and starting position. Live plan and up."""
 
     def list(self, date: Optional[DateLike] = None, country: Countries = None, racecourse: Optional[str] = None, *,
-             limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None) -> R:
-        """``GET /v1/racecards``: races coming up with every declared runner."""
-        return self._get("/v1/racecards", date=date, country=country, racecourse=racecourse, limit=limit, cursor=cursor, page=page)
+             limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None,
+             last_starts: Optional[int] = None) -> R:
+        """``GET /v1/racecards``: races coming up with every declared runner. ``last_starts``: how many of its last
+        starts to add to every runner, 0 to 10. None when left out."""
+        return self._get("/v1/racecards", date=date, country=country, racecourse=racecourse, limit=limit, cursor=cursor,
+                         page=page, last_starts=last_starts)
 
     def race(self, id: str) -> R:  # noqa: A002
         """``GET /v1/races/{id}``: one race, before or after the off, with every runner."""
         return self._get("/v1/races/{id}", id=id)
 
-    def runners(self, id: str) -> R:  # noqa: A002
-        """``GET /v1/races/{id}/runners``: the runners alone, in saddle cloth order before the off, finishing order after."""
-        return self._get("/v1/races/{id}/runners", id=id)
+    def runners(self, id: str, *, last_starts: Optional[int] = None) -> R:  # noqa: A002
+        """``GET /v1/races/{id}/runners``: the runners alone, in saddle cloth order before the off, finishing order
+        after. ``last_starts``: how many of its last starts to add to every runner, 0 to 10. None when left out."""
+        return self._get("/v1/races/{id}/runners", id=id, last_starts=last_starts)
+
+    def entries(self, *, horse: Union[str, Sequence[str], None] = None, driver: Union[str, Sequence[str], None] = None,
+                trainer: Union[str, Sequence[str], None] = None, from_: Optional[DateLike] = None,
+                to: Optional[DateLike] = None, country: Countries = None, page: Optional[int] = None,
+                cursor: Optional[str] = None, limit: Optional[int] = None) -> R:
+        """``GET /v1/entries``: when the horses, drivers or trainers you follow run next, soonest first. Name at
+        least one of them. ``meta["no_entry"]`` lists those on no card yet. ``horse``: one or more horse ids, up to
+        50. ``driver``: one or more driver ids, up to 50. ``trainer``: one or more trainer ids, up to 50. ``from_``:
+        the first day. From now on when left out. ``to``: the last day. Every card held when left out. Live plan."""
+        return self._get("/v1/entries", horse=horse, driver=driver, trainer=trainer, **{"from": from_}, to=to,
+                         country=country, page=page, cursor=cursor, limit=limit)
 
 
 class Days(_Resource[R]):
     """The race-day bundle: every meeting of a day with its full card in one call. Live plan and up."""
 
     def get(self, date: Optional[DateLike] = None, country: Countries = None, racecourse: Optional[str] = None, *,
-            limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None) -> R:
+            limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None,
+            last_starts: Optional[int] = None) -> R:
         """``GET /v1/days``: each meeting, race and runner, with its form line, days since its last start and, before
-        the off, the latest win price. At most 10 meetings a page."""
-        return self._get("/v1/days", date=date, country=country, racecourse=racecourse, limit=limit, cursor=cursor, page=page)
+        the off, the latest win price. At most 10 meetings a page. ``last_starts``: how many of its last starts to add
+        to every runner, 0 to 10. With it a page holds at most 5 meetings."""
+        return self._get("/v1/days", date=date, country=country, racecourse=racecourse, limit=limit, cursor=cursor,
+                         page=page, last_starts=last_starts)
 
 
 class Changes(_Resource[R]):
@@ -127,10 +162,15 @@ class Changes(_Resource[R]):
     KINDS = ("card", "result", "scratching", "driver_change", "off_time", "result_amended", "runners")
 
     def since(self, since: Optional[TimeLike] = None, country: Countries = None, racecourse: Optional[str] = None,
-              kind: Optional[str] = None, *, limit: Optional[int] = None, cursor: Optional[str] = None) -> R:
+              kind: Optional[str] = None, *, limit: Optional[int] = None, cursor: Optional[str] = None,
+              race: Optional[str] = None, page: Optional[int] = None, horse: Union[str, Sequence[str], None] = None,
+              driver: Union[str, Sequence[str], None] = None, trainer: Union[str, Sequence[str], None] = None) -> R:
         """``GET /v1/changes``: every race that changed since a time (15 minutes ago by default, at most 24 hours
-        back), oldest first. Ask from ``meta["next_since"]`` each time. Live plan and up."""
-        return self._get("/v1/changes", since=since, country=country, racecourse=racecourse, kind=kind, limit=limit, cursor=cursor)
+        back), oldest first. Ask from ``meta["next_since"]`` each time. Live plan and up. ``race``: one race id, for
+        every change to it, however long ago. ``horse``: one or more horse ids, up to 50. ``driver``: one or more
+        driver ids, up to 50. ``trainer``: one or more trainer ids, up to 50."""
+        return self._get("/v1/changes", since=since, country=country, racecourse=racecourse, kind=kind, limit=limit,
+                         cursor=cursor, race=race, page=page, horse=horse, driver=driver, trainer=trainer)
 
 
 class SyncChanges(Changes[Response]):
@@ -176,9 +216,15 @@ class Results(_Resource[R]):
     """Results: every finisher with place, km time, odds and prize, every non-finisher with its reason."""
 
     def list(self, date: Optional[DateLike] = None, country: Countries = None, racecourse: Optional[str] = None, *,
-             limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None) -> R:
-        """``GET /v1/results``: every finished race on a day (Live: the last 30 days)."""
-        return self._get("/v1/results", date=date, country=country, racecourse=racecourse, limit=limit, cursor=cursor, page=page)
+             limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None,
+             from_: Optional[DateLike] = None, to: Optional[DateLike] = None,
+             horse: Union[str, Sequence[str], None] = None, driver: Union[str, Sequence[str], None] = None,
+             trainer: Union[str, Sequence[str], None] = None) -> R:
+        """``GET /v1/results``: every finished race on a day (Live: the last 30 days). ``from_``: the first of several
+        days, in place of ``date``. ``to``: the last of several days. ``horse``: one or more horse ids, up to 50.
+        ``driver``: one or more driver ids, up to 50. ``trainer``: one or more trainer ids, up to 50."""
+        return self._get("/v1/results", date=date, country=country, racecourse=racecourse, limit=limit, cursor=cursor,
+                         page=page, **{"from": from_}, to=to, horse=horse, driver=driver, trainer=trainer)
 
     def yesterday(self, country: Countries = None, *, limit: Optional[int] = None, cursor: Optional[str] = None,
                   page: Optional[int] = None) -> R:
@@ -205,19 +251,31 @@ class Odds(_Resource[R]):
         """``GET /v1/odds/{race}/history``: every price read, every 5 minutes in the last hour, then the final."""
         return self._get("/v1/odds/{race}/history", race=race)
 
-    def movers(self, country: Countries = None, *, limit: Optional[int] = None) -> R:
-        """``GET /v1/odds/movers``: runners whose price moved most in the last hour, across races off in the next 3 hours."""
-        return self._get("/v1/odds/movers", country=country, limit=limit)
+    def movers(self, country: Countries = None, *, limit: Optional[int] = None, race: Optional[str] = None,
+               window_minutes: Optional[int] = None, off_within_minutes: Optional[int] = None,
+               direction: Optional[str] = None, min_move_pct: Optional[float] = None) -> R:
+        """``GET /v1/odds/movers``: runners whose price moved most in the last hour, across races off in the next 3
+        hours. ``race``: a race id, such as ``hr_rc_3v98srd8``. ``window_minutes``: how many minutes back to compare
+        with, 10 to 60. ``off_within_minutes``: only races off within this many minutes, up to 180. ``direction``:
+        ``in`` for prices that shortened, ``out`` for those that drifted. ``min_move_pct``: only moves of at least
+        this many percent."""
+        return self._get("/v1/odds/movers", country=country, limit=limit, race=race, window_minutes=window_minutes,
+                         off_within_minutes=off_within_minutes, direction=direction, min_move_pct=min_move_pct)
 
 
 class Games(_Resource[R]):
     """The Swedish tote's pool games (V75, V85, V86, V64, V65, GS75, V5, V4, V3)."""
 
     def list(self, date: Optional[DateLike] = None, type: Union[str, Sequence[str], None] = None,  # noqa: A002
-             country: Countries = None, *, limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None) -> R:
-        """``GET /v1/games``: the games of a day (yesterday by default) with legs, winning numbers and payouts.
-        Free reads yesterday, Live the last 30 days, Archive any day; payouts are on Analyst."""
-        return self._get("/v1/games", date=date, type=type, country=country, limit=limit, cursor=cursor, page=page)
+             country: Countries = None, *, limit: Optional[int] = None, cursor: Optional[str] = None,
+             page: Optional[int] = None, from_: Optional[DateLike] = None, to: Optional[DateLike] = None,
+             status: Union[str, Sequence[str], None] = None) -> R:
+        """``GET /v1/games``: the games of a day (yesterday by default) with legs, winning numbers and payouts. Free
+        reads yesterday, Live the last 30 days, Archive any day; payouts are on Analyst. ``from_``: the first of
+        several days, in place of ``date``. ``to``: the last of several days. ``status``: one or more of ``upcoming``,
+        ``racing``, ``result`` and ``no_result``."""
+        return self._get("/v1/games", date=date, type=type, country=country, limit=limit, cursor=cursor, page=page,
+                         **{"from": from_}, to=to, status=status)
 
     def get(self, id: str) -> R:  # noqa: A002
         """``GET /v1/games/{id}``: one game with its legs, winning numbers and payouts."""
@@ -227,6 +285,17 @@ class Games(_Resource[R]):
         """``GET /v1/games/{id}/form``: every leg's runners with form, days off, driver and trainer form and the odds
         now; on Analyst also speed figures and pool shares. Live plan and up."""
         return self._get("/v1/games/{id}/form", id=id)
+
+    def payout_explained(self, id: str) -> R:  # noqa: A002
+        """``GET /v1/games/{id}/payout-explained``: why a finished pool game paid what it did: each leg's winner
+        with its share of the pool, and how rare the full row was. Analyst plan."""
+        return self._get("/v1/games/{id}/payout-explained", id=id)
+
+    def shares(self, id: str, *, before: Optional[int] = None) -> R:  # noqa: A002
+        """``GET /v1/games/{id}/shares``: every runner's share of a pool game at up to nine set times before the
+        first leg, and at the end. ``before``: one reading only: 240, 120, 60, 40, 30, 20, 10, 5 or 1 minutes before
+        the first leg. Analyst plan."""
+        return self._get("/v1/games/{id}/shares", id=id, before=before)
 
 
 # ------------------------------------------------------------------------------------------------------------ archive
@@ -238,11 +307,15 @@ class Archive(_Resource[R]):
     FORMATS = ("json", "csv", "ndjson", "csv.gz", "ndjson.gz")
 
     def results(self, from_: DateLike, to: DateLike, country: Countries = None, racecourse: Optional[str] = None, *,
-                limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None) -> R:
-        """``GET /v1/archive/results``: every result between two days, at most 31 days a call.
-        For longer, use :meth:`every_result`."""
+                limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None,
+                gait: Optional[str] = None, distance_min: Optional[int] = None, distance_max: Optional[int] = None,
+                start: Optional[str] = None, going: Union[str, Sequence[str], None] = None) -> R:
+        """``GET /v1/archive/results``: every result between two days, at most 31 days a call. For longer, use
+        :meth:`every_result`. ``going``: only races run on this going, one or more words, such as ``fast``, ``good``,
+        ``heavy`` or ``winter``."""
         return self._get("/v1/archive/results", **{"from": from_}, to=to, country=country, racecourse=racecourse,
-                         limit=limit, cursor=cursor, page=page)
+                         limit=limit, cursor=cursor, page=page, gait=gait, distance_min=distance_min,
+                         distance_max=distance_max, start=start, going=going)
 
     def meetings(self, from_: DateLike, to: DateLike, country: Countries = None, racecourse: Optional[str] = None, *,
                  limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None) -> R:
@@ -254,10 +327,13 @@ class Archive(_Resource[R]):
         """``GET /v1/archive/days/{date}?format=json``: a day's counts and the addresses of its files."""
         return self._get("/v1/archive/days/{date}", date=date, format="json", country=country)
 
-    def search(self, q: str, type: Optional[str] = None, country: Countries = None, *,  # noqa: A002
-               limit: Optional[int] = None) -> R:
-        """``GET /v1/search``: horses, drivers, trainers and racecourses by name (at least 3 letters)."""
-        return self._get("/v1/search", q=q, type=type, country=country, limit=limit)
+    def search(self, q: str, type: Optional[str] = None, country: Countries = None, *, limit: Optional[int] = None,  # noqa: A002
+               fuzzy: Optional[bool] = None, born: Optional[int] = None, page: Optional[int] = None,
+               cursor: Optional[str] = None) -> R:
+        """``GET /v1/search``: horses, drivers, trainers and racecourses by name (at least 3 letters). ``fuzzy``:
+        ``true`` adds close spellings after the exact matches. ``born``: a year of birth."""
+        return self._get("/v1/search", q=q, type=type, country=country, limit=limit, fuzzy=fuzzy, born=born, page=page,
+                         cursor=cursor)
 
     @staticmethod
     def _spans(from_: DateLike, to: DateLike) -> Iterator[tuple[str, str]]:
@@ -281,6 +357,26 @@ class Archive(_Resource[R]):
                 race = json.loads(line)
                 if isinstance(race, dict):
                     yield race
+
+    def changes(self, *, updated_since: Optional[TimeLike] = None, country: Countries = None,
+                racecourse: Optional[str] = None, kind: Optional[str] = None, cursor: Optional[str] = None,
+                limit: Optional[int] = None) -> R:
+        """``GET /v1/archive/changes``: races of any year that were added, filled in, corrected or removed since a
+        time, oldest first. For keeping a copy of your own up to date. ``updated_since``: a time in UTC, as
+        ``YYYY-MM-DDTHH:MM:SSZ``. The last 7 days when left out. ``racecourse``: a racecourse id, such as
+        ``hr_tk_rgvaf8vv``. ``kind``: one kind of change: ``added``, ``result``, ``runners``, ``corrected``,
+        ``filled`` or ``removed``. Archive plan."""
+        return self._get("/v1/archive/changes", updated_since=updated_since, country=country, racecourse=racecourse,
+                         kind=kind, cursor=cursor, limit=limit)
+
+    def big_races(self, *, race: Union[str, Sequence[str], None] = None, year: Optional[int] = None,
+                  horse: Optional[str] = None, page: Optional[int] = None, cursor: Optional[str] = None,
+                  limit: Optional[int] = None) -> R:
+        """``GET /v1/big-races``: who won the Elitloppet and four more of Sweden's biggest trotting races, year by
+        year since 1927. ``race``: one or more of ``elitloppet``, ``trav-kriterium``, ``trav-oaks``,
+        ``wallenius-kleberg`` and ``european-championship-mares``. All five when left out. ``year``: one year.
+        ``horse``: a horse id: the big races it won. Archive plan."""
+        return self._get("/v1/big-races", race=race, year=year, horse=horse, page=page, cursor=cursor, limit=limit)
 
 
 def _file(r: httpx.Response, save_to: Union[str, Path, None]) -> Union[bytes, Path]:
@@ -338,21 +434,45 @@ class Horses(_Resource[R]):
     """Horses: one id each across every country they race in. Archive plan and up."""
 
     def list(self, country: Countries = None, born: Optional[int] = None, sex: Optional[str] = None, *,
-             limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None) -> R:
-        """``GET /v1/horses``: horses by country, sex (mare, gelding, stallion) or year of birth."""
-        return self._get("/v1/horses", country=country, born=born, sex=sex, limit=limit, cursor=cursor, page=page)
+             limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None,
+             sire_id: Optional[str] = None, dam_id: Optional[str] = None, dam_sire_id: Optional[str] = None) -> R:
+        """``GET /v1/horses``: horses by country, sex (mare, gelding, stallion) or year of birth. ``sire_id``: only
+        the horses this stallion sired. ``dam_id``: only the foals of this mare. ``dam_sire_id``: only horses out of
+        this stallion's daughters."""
+        return self._get("/v1/horses", country=country, born=born, sex=sex, limit=limit, cursor=cursor, page=page,
+                         sire_id=sire_id, dam_id=dam_id, dam_sire_id=dam_sire_id)
 
     def get(self, id: str) -> R:  # noqa: A002
         """``GET /v1/horses/{id}``: a horse's profile with its record and best km time."""
         return self._get("/v1/horses/{id}", id=id)
 
-    def starts(self, id: str, *, limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None) -> R:  # noqa: A002
-        """``GET /v1/horses/{id}/starts``: every start of its career, newest first."""
-        return self._get("/v1/horses/{id}/starts", id=id, limit=limit, cursor=cursor, page=page)
+    def starts(self, id: str, *, limit: Optional[int] = None, cursor: Optional[str] = None, page: Optional[int] = None,  # noqa: A002
+               from_: Optional[DateLike] = None, to: Optional[DateLike] = None, racecourse: Optional[str] = None,
+               country: Countries = None, distance_min: Optional[int] = None, distance_max: Optional[int] = None,
+               start: Optional[str] = None, gait: Optional[str] = None, going: Union[str, Sequence[str], None] = None) -> R:
+        """``GET /v1/horses/{id}/starts``: every start of its career, newest first. ``from_``: the first day. The
+        whole career when left out. ``to``: the last day. Up to now when left out. ``racecourse``: a racecourse id,
+        such as ``hr_tk_rgvaf8vv``. ``country``: one or more two-letter country codes. ``going``: only races run on
+        this going, one or more words, such as ``fast``, ``good``, ``heavy`` or ``winter``."""
+        return self._get("/v1/horses/{id}/starts", id=id, limit=limit, cursor=cursor, page=page, **{"from": from_}, to=to,
+                         racecourse=racecourse, country=country, distance_min=distance_min, distance_max=distance_max,
+                         start=start, gait=gait, going=going)
 
     def earnings(self, id: str) -> R:  # noqa: A002
         """``GET /v1/horses/{id}/earnings``: prize money year by year, with starts and wins."""
         return self._get("/v1/horses/{id}/earnings", id=id)
+
+    def offspring_starts(self, id: str, *, age: Union[str, Sequence[str], None] = None, born: Optional[int] = None,  # noqa: A002
+                         from_: Optional[DateLike] = None, to: Optional[DateLike] = None, country: Countries = None,
+                         distance_min: Optional[int] = None, distance_max: Optional[int] = None,
+                         page: Optional[int] = None, cursor: Optional[str] = None, limit: Optional[int] = None) -> R:
+        """``GET /v1/horses/{id}/offspring/starts``: every start of a stallion's or a mare's offspring, newest
+        first, with each horse's age, place, km time and prize money. ``age``: the age in the year of the race, one
+        or more. ``born``: a year of birth. ``from_``: the first day. As far back as held when left out. ``to``: the
+        last day. Up to now when left out. Archive plan."""
+        return self._get("/v1/horses/{id}/offspring/starts", id=id, age=age, born=born, **{"from": from_}, to=to,
+                         country=country, distance_min=distance_min, distance_max=distance_max, page=page, cursor=cursor,
+                         limit=limit)
 
 
 class People(_Resource[R]):
@@ -466,9 +586,11 @@ class Stats(_Resource[R]):
         """``GET /v1/stats/races/{id}/speed``: a speed figure for every runner, against the median winner there."""
         return self._get("/v1/stats/races/{id}/speed", id=race)
 
-    def form_guide(self, race: str) -> R:
-        """``GET /v1/stats/races/{id}/form-guide``: every runner's form line, last figure, driver strike rate and draw share."""
-        return self._get("/v1/stats/races/{id}/form-guide", id=race)
+    def form_guide(self, race: str, *, as_of: Optional[DateLike] = None) -> R:
+        """``GET /v1/stats/races/{id}/form-guide``: every runner's form line, last figure, driver strike rate and draw
+        share. ``as_of``: count only results from before this day, as ``YYYY-MM-DD``. The race's own day when left
+        out."""
+        return self._get("/v1/stats/races/{id}/form-guide", id=race, as_of=as_of)
 
     # markets and trends
     def favourites(self, country: Countries = None, racecourse: Optional[str] = None, season: Optional[int] = None) -> R:
@@ -495,6 +617,53 @@ class Stats(_Resource[R]):
     def trends(self, measure: str, country: Countries = None, from_: Optional[int] = None) -> R:
         """``GET /v1/stats/trends``: km_time, field_size, favourites or breaks, year by year."""
         return self._get("/v1/stats/trends", measure=measure, country=country, **{"from": from_})
+
+    def driver_distances(self, id: str, *, season: Optional[int] = None, racecourse: Optional[str] = None) -> R:  # noqa: A002
+        """``GET /v1/stats/drivers/{id}/distances``: a driver's strike rate, place rate and average km time for each
+        distance band. ``season``: a year, such as 2026. ``racecourse``: a racecourse id, such as
+        ``hr_tk_rgvaf8vv``. Analyst plan."""
+        return self._get("/v1/stats/drivers/{id}/distances", id=id, season=season, racecourse=racecourse)
+
+    def driver_same_horse(self, id: str, *, season: Optional[int] = None) -> R:  # noqa: A002
+        """``GET /v1/stats/drivers/{id}/same-horse``: whether horses do better with a driver than the same horses do
+        with others, in speed figures, places and breaks. ``season``: a year, such as 2026. Analyst plan."""
+        return self._get("/v1/stats/drivers/{id}/same-horse", id=id, season=season)
+
+    def trainer_racecourses(self, id: str, *, season: Optional[int] = None, country: Countries = None,  # noqa: A002
+                            page: Optional[int] = None, limit: Optional[int] = None) -> R:
+        """``GET /v1/stats/trainers/{id}/racecourses``: how a trainer's runners do at each racecourse. ``season``: a
+        year, such as 2026. Analyst plan."""
+        return self._get("/v1/stats/trainers/{id}/racecourses", id=id, season=season, country=country, page=page, limit=limit)
+
+    def trainer_rest(self, id: str, *, season: Optional[int] = None, country: Countries = None) -> R:  # noqa: A002
+        """``GET /v1/stats/trainers/{id}/rest``: how a trainer's horses run after a break, by the days since their
+        last start. ``season``: a year, such as 2026. Analyst plan."""
+        return self._get("/v1/stats/trainers/{id}/rest", id=id, season=season, country=country)
+
+    def speed(self, from_: DateLike, to: DateLike, *, country: Countries = None, racecourse: Optional[str] = None,
+              page: Optional[int] = None, cursor: Optional[str] = None, limit: Optional[int] = None) -> R:
+        """``GET /v1/stats/speed``: speed figures of every runner between two days, at most 31, each beside the
+        horse's best and latest figure before that race. ``from_``: the first day, as ``YYYY-MM-DD``. ``to``: the
+        last day, at most 31 days in all. ``racecourse``: a racecourse id, such as ``hr_tk_rgvaf8vv``. Analyst plan."""
+        return self._get("/v1/stats/speed", **{"from": from_}, to=to, country=country, racecourse=racecourse, page=page,
+                         cursor=cursor, limit=limit)
+
+    def next_starts(self, id: str, *, as_of: Optional[DateLike] = None) -> R:  # noqa: A002
+        """``GET /v1/stats/races/{id}/next-starts``: what the runners of a race did next: each one's next start
+        within 90 days, and how many won or were placed beside what is normal. ``as_of``: count later starts up to
+        this day, as ``YYYY-MM-DD``. Everything held when left out. Analyst plan."""
+        return self._get("/v1/stats/races/{id}/next-starts", id=id, as_of=as_of)
+
+    def track_speed(self, id: str) -> R:  # noqa: A002
+        """``GET /v1/stats/meetings/{id}/track-speed``: whether the track ran fast or slow at a meeting, in seconds
+        a kilometre, with a likely range. Analyst plan."""
+        return self._get("/v1/stats/meetings/{id}/track-speed", id=id)
+
+    def shoes_sulky(self, by: str, *, country: Countries = None, season: Optional[int] = None) -> R:
+        """``GET /v1/stats/shoes-sulky``: win and break rates by shoes, by a change of shoes, or by sulky, beside
+        the wins the final odds expected. ``by``: ``shoes``, ``change`` or ``sulky``. ``season``: a year, such as
+        2026. Analyst plan."""
+        return self._get("/v1/stats/shoes-sulky", by=by, country=country, season=season)
 
 
 # ------------------------------------------------------------------------------------------------------------ webhooks and stream

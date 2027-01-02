@@ -2,6 +2,14 @@
 
 All notable changes to the `harness-racing` package are recorded here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.2.0
+
+The client now holds every one of the API's 83 endpoints.
+
+- New calls: `archive.changes()`, `archive.big_races()`, `racecards.entries()`, `account.faq()`, `games.payout_explained()`, `games.shares()`, `horses.offspring_starts()`, `stats.driver_distances()`, `stats.driver_same_horse()`, `stats.trainer_racecourses()`, `stats.trainer_rest()`, `stats.speed()`, `stats.next_starts()`, `stats.track_speed()`, `stats.shoes_sulky()`.
+- Many calls take new choices, all by name and at the end, so nothing you wrote changes: `horse`, `driver` and `trainer` on results and changes; `from_` and `to` for several days of results and meetings; `near` and `radius_km` on racecourses; `last_starts` on racecards, days and runners; `gait`, `distance_min`, `distance_max`, `start` and `going` on the archive; and more, each in the call's own description.
+- `updated_since` takes a time as `since` does, sent in UTC.
+
 ## 1.1.1
 
 - The README is brought up to date. The code is the same.

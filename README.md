@@ -53,7 +53,7 @@ for race in hr.results.yesterday(country="SE").items():
 
 ## Why this SDK
 
-- **Every endpoint, typed.** All 68 endpoints of API v1, grouped the way you think about racing (`hr.racecards`, `hr.results`, `hr.odds`, `hr.stats`), with keyword arguments, docstrings and full type hints (`py.typed`, mypy strict).
+- **Every endpoint, typed.** All 83 endpoints of API v1, grouped the way you think about racing (`hr.racecards`, `hr.results`, `hr.odds`, `hr.stats`), with keyword arguments, docstrings and full type hints (`py.typed`, mypy strict).
 - **Sync and async, one API.** `Client` for scripts, notebooks and Django; `AsyncClient` for FastAPI, bots and anything on asyncio. The same resources and calls, awaited.
 - **Pagination done for you.** `.items()` walks every page by `next_cursor`, one page at a time, so a season of results never fills memory.
 - **Built for production.** Retries with backoff on rate limits, server errors and dropped connections, honouring `Retry-After`. A spent daily quota is never retried, and a POST is never sent twice. Every exception carries the API's error code, a message written for people, the documentation link and the request id support needs.
@@ -273,6 +273,25 @@ hr.stats.leaders("driver", by="prize", country="SE", season=2026)
 hr.stats.trends("km_time", "SE", from_=2016)
 ```
 
+### Following horses, and what came next
+
+```python
+# when the horses you follow run next
+for e in hr.racecards.entries(horse=[horse_a, horse_b]).items():
+    print(e["off"], e["racecourse"]["name"], e["horse"]["name"])
+
+# who won one of Sweden's biggest races, newest first
+for w in hr.archive.big_races(race="elitloppet", limit=5):
+    print(w["year"], w["horse"]["name"], w["km_time"])
+
+# what the runners of a race did next, beside what is normal
+after = hr.stats.next_starts(race_id)
+print(after["won"], "of", after["run_again"], "won next time, where", after["won_normally"], "is normal")
+
+# do horses do better with a driver than the same horses do with others?
+print(hr.stats.driver_same_horse(driver_id)["figure"])
+```
+
 ### Webhooks
 
 Results pushed to your https address the moment they are final, each delivery signed.
@@ -329,7 +348,7 @@ On `AsyncClient`, `await hr.stream.listen(...)` takes a coroutine function too.
 
 ## Every endpoint
 
-All 68 endpoints of API v1. The full reference, with every field and a real example answer for each, is at **[harnessracingapi.com/documentation](https://harnessracingapi.com/documentation)**, and as [OpenAPI](https://harnessracingapi.com/openapi.json).
+All 83 endpoints of API v1. The full reference, with every field and a real example answer for each, is at **[harnessracingapi.com/documentation](https://harnessracingapi.com/documentation)**, and as [OpenAPI](https://harnessracingapi.com/openapi.json).
 
 ### Reference
 
@@ -342,6 +361,7 @@ All 68 endpoints of API v1. The full reference, with every field and a real exam
 | `hr.account.usage()` | `GET /v1/usage` | Any | Your plan, calls today, your limits and when they reset. It never counts against your allowance. |
 | `hr.reference.status()` | `GET /v1/status` | Free | Whether results are arriving, country by country, and when each last landed. |
 | `hr.reference.coverage("NZ")` | `GET /v1/coverage` | Free | What we hold against what was raced, country by country and season by season since 2015: meetings and races expected and held, seasons with nothing held, results without every runner, and starters without a km time. Rebuilt nightly. Worst covered first. |
+| `hr.account.faq("how do I get a key")` | `GET /v1/faq` | Free | Answers about keys, plans, limits, errors and the data, found by a question in plain words. It does not count as a call. |
 
 ### Meetings and racecards
 
@@ -354,6 +374,7 @@ All 68 endpoints of API v1. The full reference, with every field and a real exam
 | `hr.racecards.runners(id)` | `GET /v1/races/{id}/runners` | Live | Just the runners of one race, in saddle cloth order before the off, finishing order after. |
 | `hr.days.get("today", "SE")` | `GET /v1/days` | Live | Every meeting on a day with its full card: each race and every runner, with its form line, days since its last start and, before the off, the latest win price. The one call for a day, in place of meetings, racecards, results and horses one by one. |
 | `hr.changes.since(t, kind="scratching")` | `GET /v1/changes` | Live | Every race that changed since a time: new cards, scratchings, driver changes, off times, results in and results amended, oldest first. Ask from next_since each time instead of fetching whole days again. |
+| `hr.racecards.entries(horse=[a, b])` | `GET /v1/entries` | Live | When the horses, drivers or trainers you follow run next, soonest first. Name at least one of them. `meta.no_entry` lists those on no card yet. |
 
 ### Results
 
@@ -379,6 +400,8 @@ All 68 endpoints of API v1. The full reference, with every field and a real exam
 | `hr.games.list(type="V75")` | `GET /v1/games` | Free | The Swedish tote's pool games on a day (V75, V85, V86, V64, V65, GS75, V5, V4, V3): each leg's race and winning numbers, and the payouts for each number of correct legs. Payouts, turnover and winning systems are on the Analyst plan; on other plans they come back null with a note. |
 | `hr.games.get(id)` | `GET /v1/games/{id}` | Free | One pool game with its legs, winning numbers and payouts. |
 | `hr.games.form(id)` | `GET /v1/games/{id}/form` | Live | Every leg of one pool game with its runners in one call: each horse's form line and days off, its driver's last 30 days and trainer's season, the odds now, and how favourites do at that racecourse. On the Analyst plan also speed figures and each runner's share of the pool. |
+| `hr.games.payout_explained(id)` | `GET /v1/games/{id}/payout-explained` | Analyst | Why a finished pool game paid what it did: each leg's winner with its share of the pool, and how rare the full row was. |
+| `hr.games.shares(id)` | `GET /v1/games/{id}/shares` | Analyst | Every runner's share of a pool game at up to nine set times before the first leg, and at the end. |
 
 ### Archive
 
@@ -388,6 +411,8 @@ All 68 endpoints of API v1. The full reference, with every field and a real exam
 | `hr.archive.download_day("2025-06-01", "csv.gz")` | `GET /v1/archive/days/{date}` | Archive | One day from every country in one download: CSV (a row per runner) or NDJSON (a race a line), each also gzipped. |
 | `hr.archive.meetings("2025-01-01", "2025-01-31")` | `GET /v1/archive/meetings` | Archive | Every meeting between two days, with its race count. |
 | `hr.archive.search("Pommeau", "horse")` | `GET /v1/search` | Archive | Find horses, drivers, trainers and racecourses by name. |
+| `hr.archive.changes(updated_since=t)` | `GET /v1/archive/changes` | Archive | Races of any year that were added, filled in, corrected or removed since a time, oldest first. For keeping a copy of your own up to date. |
+| `hr.archive.big_races(race="elitloppet")` | `GET /v1/big-races` | Archive | Who won the Elitloppet and four more of Sweden's biggest trotting races, year by year since 1927. |
 
 ### Horses
 
@@ -397,6 +422,7 @@ All 68 endpoints of API v1. The full reference, with every field and a real exam
 | `hr.horses.get(id)` | `GET /v1/horses/{id}` | Archive | A horse's profile with its record and best km time. |
 | `hr.horses.starts(id)` | `GET /v1/horses/{id}/starts` | Archive | Every start of a horse's career, newest first, with its place, driver and km time. |
 | `hr.horses.earnings(id)` | `GET /v1/horses/{id}/earnings` | Archive | Prize money year by year, with starts and wins. |
+| `hr.horses.offspring_starts(id, age=2)` | `GET /v1/horses/{id}/offspring/starts` | Archive | Every start of a stallion's or a mare's offspring, newest first, with each horse's age, place, km time and prize money. |
 
 ### Drivers and trainers
 
@@ -440,6 +466,12 @@ All 68 endpoints of API v1. The full reference, with every field and a real exam
 | `hr.stats.trainer(id)` | `GET /v1/stats/trainers/{id}` | Analyst | A trainer's strike rate, place rate and profit, for the season and the last 14 and 30 days. |
 | `hr.stats.pairs(country="SE")` | `GET /v1/stats/pairs` | Analyst | How a driver does for a trainer, or the best pairs in a country. |
 | `hr.stats.head_to_head(a, b)` | `GET /v1/stats/head-to-head` | Analyst | Every race two horses met in, and who finished in front. |
+| `hr.stats.driver_distances(id)` | `GET /v1/stats/drivers/{id}/distances` | Analyst | A driver's strike rate, place rate and average km time for each distance band. |
+| `hr.stats.driver_same_horse(id)` | `GET /v1/stats/drivers/{id}/same-horse` | Analyst | Whether horses do better with a driver than the same horses do with others, in speed figures, places and breaks. |
+| `hr.stats.trainer_racecourses(id)` | `GET /v1/stats/trainers/{id}/racecourses` | Analyst | How a trainer's runners do at each racecourse. |
+| `hr.stats.trainer_rest(id)` | `GET /v1/stats/trainers/{id}/rest` | Analyst | How a trainer's horses run after a break, by the days since their last start. |
+
+The rates of `driver_distances()` count only races held with every runner, so the starts beside them can be fewer than a driver's career shows.
 
 ### Statistics: racecourses
 
@@ -457,6 +489,9 @@ All 68 endpoints of API v1. The full reference, with every field and a real exam
 |---|---|---|---|
 | `hr.stats.race_speed(race_id)` | `GET /v1/stats/races/{id}/speed` | Analyst | A speed figure for every runner, set against the median winner at that racecourse, distance and start. |
 | `hr.stats.form_guide(race_id)` | `GET /v1/stats/races/{id}/form-guide` | Analyst | Every declared runner with its form line, last figure, driver strike rate and draw share, in one call. |
+| `hr.stats.speed("2026-12-01", "2026-12-31")` | `GET /v1/stats/speed` | Analyst | Speed figures of every runner between two days, at most 31, each beside the horse's best and latest figure before that race. |
+| `hr.stats.next_starts(race_id)` | `GET /v1/stats/races/{id}/next-starts` | Analyst | What the runners of a race did next: each one's next start within 90 days, and how many won or were placed beside what is normal. |
+| `hr.stats.track_speed(meeting_id)` | `GET /v1/stats/meetings/{id}/track-speed` | Analyst | Whether the track ran fast or slow at a meeting, in seconds a kilometre, with a likely range. |
 
 ### Statistics: markets and trends
 
@@ -468,6 +503,7 @@ All 68 endpoints of API v1. The full reference, with every field and a real exam
 | `hr.stats.leaders("trainer", by="prize")` | `GET /v1/stats/leaders` | Analyst | Leaders by wins or prize money for a country and season. |
 | `hr.stats.age_sex()` | `GET /v1/stats/age-sex` | Analyst | Win rates and km times by age and sex. |
 | `hr.stats.trends("km_time", "SE")` | `GET /v1/stats/trends` | Analyst | A measure year by year for a country: winning km time, field size, favourites or breaks. |
+| `hr.stats.shoes_sulky("shoes", country="SE")` | `GET /v1/stats/shoes-sulky` | Analyst | Win and break rates by shoes, by a change of shoes, or by sulky, beside the wins the final odds expected. |
 
 Anything else, or a parameter added after this release, is one call away:
 
