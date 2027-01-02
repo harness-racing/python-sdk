@@ -40,7 +40,7 @@ for race in hr.results.yesterday(country="SE").items():
 - [Quick start](#quick-start)
 - [Async](#async)
 - [Plans and what each opens](#plans-and-what-each-opens)
-- [Guide](#guide): [racecards](#racecards-and-the-race-day-bundle) · [results](#results) · [what changed](#what-changed-since-a-time) · [odds](#odds) · [pool games](#pool-games-v75-v85-v86) · [archive and pandas](#the-archive-pandas-and-backtesting) · [horses and people](#horses-drivers-and-trainers) · [ratings and statistics](#ratings-and-statistics) · [webhooks](#webhooks) · [live stream](#the-live-stream)
+- [Guide](#guide): [racecards](#racecards-and-the-race-day-bundle) · [results](#results) · [a table of runners](#a-table-of-runners-for-pandas-or-csv) · [what changed](#what-changed-since-a-time) · [odds](#odds) · [pool games](#pool-games-v75-v85-v86) · [archive and pandas](#the-archive-pandas-and-backtesting) · [horses and people](#horses-drivers-and-trainers) · [ratings and statistics](#ratings-and-statistics) · [webhooks](#webhooks) · [live stream](#the-live-stream)
 - [Every endpoint](#every-endpoint)
 - [Pagination](#pagination)
 - [Errors](#errors)
@@ -58,6 +58,7 @@ for race in hr.results.yesterday(country="SE").items():
 - **Pagination done for you.** `.items()` walks every page by `next_cursor`, one page at a time, so a season of results never fills memory.
 - **Built for production.** Retries with backoff on rate limits, server errors and dropped connections, honouring `Retry-After`. A spent daily quota is never retried, and a POST is never sent twice. Every exception carries the API's error code, a message written for people, the documentation link and the request id support needs.
 - **Real time, three ways.** Signed [webhooks](#webhooks) with a one-line check, a [Server-Sent Events stream](#the-live-stream) that reconnects from the last event, and a [changes poller](#what-changed-since-a-time) for scratchings, driver changes and amended results.
+- **Tables, not nests.** `.rows()` gives [one flat row per runner](#a-table-of-runners-for-pandas-or-csv), ready for pandas or a CSV file.
 - **Backtests in minutes.** A whole day from every country as one [CSV or NDJSON file](#the-archive-pandas-and-backtesting), straight into pandas.
 - **One dependency.** [httpx](https://www.python-httpx.org), with HTTP keep-alive between calls. Python 3.9 to 3.13.
 
@@ -95,14 +96,17 @@ with Client("your-key") as hr:          # or Client() and set HARNESS_RACING_API
         for r in race["runners"]:
             print(f"  {r.get('place') or '-':<3} {r['horse']['name']:<24} km {r.get('km_time')}, odds {r.get('odds')}")
 
-    # one race in full
-    race = hr.racecards.race("hr_rc_7kq2wm9fx")
-    print(race["name"], "at", race["racecourse"]["name"], race["distance_m"], "m")
+    # the same as a table: one flat row per runner
+    for row in hr.results.yesterday(country="FI").rows():
+        print(row["racecourse"], row["race_number"], row["horse"], row["place"], row["km_seconds"], row["odds"])
 ```
 
-A response behaves like its data (`race["name"]`, `race.get(...)`, `for`, `len()`), and also tells you about the call:
+Both run on the free key. [`rows()`](#a-table-of-runners-for-pandas-or-csv) goes straight into pandas or a CSV file.
+
+A response behaves like its data (`for`, `len()`, and `race["name"]` or `race.get(...)` when it is one record), and also tells you about the call:
 
 ```python
+race = hr.results.get(race_id)   # one race, by an id from the results (Live plan)
 race.request_id             # quote it to support
 race.cache                  # "hit" or "build"
 race.meta                   # paging and notes
@@ -111,7 +115,7 @@ race.data                   # the plain dict or list
 race.to_dict()              # {"data": ..., "meta": ...}
 ```
 
-More in [`examples/`](examples): the race day, a changes watcher, an asyncio stream, a FastAPI webhook receiver, a pandas backtest, a form guide and the pool games.
+More in [`examples/`](examples): how often the favourite won yesterday, the race day, a changes watcher, an asyncio stream, a FastAPI webhook receiver, a pandas backtest, a form guide and the pool games.
 
 ## Async
 
@@ -177,6 +181,39 @@ hr.results.latest(since=datetime.now(timezone.utc) - timedelta(minutes=10), coun
 ```
 
 Each result carries every finisher's place, km time, final odds and prize, every non-finisher's reason, the race's going, weather at the race hour and `field_quality`, which counts the runners carrying each field so you know what you have before you use it.
+
+### A table of runners, for pandas or CSV
+
+`rows()` turns races into one flat row per runner, over every page. It works on results, racecards, one race and the race-day bundle:
+
+```python
+import pandas as pd
+
+df = pd.DataFrame(hr.results.yesterday(country="SE").rows())     # free key
+print(df[df.place == 1].groupby("racecourse").km_seconds.mean())  # the winners' average km time, in seconds
+```
+
+Without pandas, as a CSV file:
+
+```python
+import csv
+
+rows = list(hr.results.yesterday(country="SE").rows())
+if rows:
+    with open("yesterday.csv", "w", newline="", encoding="utf-8") as f:
+        out = csv.DictWriter(f, rows[0].keys())
+        out.writeheader()
+        out.writerows(rows)
+```
+
+Every row has the same columns, and what a race does not give is `None`:
+
+- **The race:** `race_id`, `country`, `date`, `off`, `racecourse_id`, `racecourse`, `race_number`, `race_name`, `distance_m`, `start`, `gait`, `going`, `race_status`
+- **The runner:** `number`, `post`, `start_distance_m`, `horse_id`, `horse`, `born`, `sex`, `driver_id`, `driver`, `trainer_id`, `trainer`
+- **How it ended:** `status`, `place`, `km_time`, `km_seconds`, `odds`, `prize`, `currency`
+- **Before the off,** from the race-day bundle: `form_line`, `days_since`, `odds_now`
+
+For races from anywhere else, such as `archive.every_result()`, there is `runner_rows(races)`, from `harness_racing`.
 
 ### What changed since a time
 
@@ -629,11 +666,12 @@ async def tonight():
     return page.data
 ```
 
-**Jupyter and pandas**: lists turn into a frame in one line:
+**Jupyter and pandas**: [`rows()`](#a-table-of-runners-for-pandas-or-csv) turns results into a frame in one line, and `json_normalize` any other list:
 
 ```python
 import pandas as pd
-df = pd.json_normalize(list(hr.results.yesterday(country="SE").items()), record_path="runners", meta=["id", "date", ["racecourse", "name"]])
+runners = pd.DataFrame(hr.results.yesterday(country="SE").rows())
+courses = pd.json_normalize(hr.reference.racecourses("FR").data)
 ```
 
 ## Testing your own code

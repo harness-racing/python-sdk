@@ -2,6 +2,13 @@
 
 All notable changes to the `harness-racing` package are recorded here. The project follows [Semantic Versioning](https://semver.org).
 
+## 1.3.0
+
+- New: `rows()` on an answer gives one flat row per runner, over every page, with the same columns on every row. `pd.DataFrame(hr.results.yesterday(country="SE").rows())` is a table of yesterday's runners, and `csv.DictWriter` takes the rows as they are. `km_seconds` is the km time as a number.
+- New: `runner_rows(races)` does the same for any races, such as those of `archive.every_result()`.
+- The quick start of the README now runs from start to finish on the free key.
+- New example: how often the favourite won yesterday, country by country.
+
 ## 1.2.0
 
 The client now holds every one of the API's 83 endpoints.

@@ -27,6 +27,7 @@ from ._errors import (
 )
 from ._resources import COUNTRIES
 from ._response import AsyncResponse, RateLimit, Response
+from ._rows import runner_rows
 from ._version import __version__
 from .webhooks import Event
 
@@ -37,6 +38,7 @@ __all__ = [
     "AsyncResponse",
     "RateLimit",
     "Event",
+    "runner_rows",
     "webhooks",
     "COUNTRIES",
     "BASE_URL",

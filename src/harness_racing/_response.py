@@ -8,6 +8,8 @@ from typing import Any, AsyncIterator, Awaitable, Callable, Iterator, Optional
 
 import httpx
 
+from ._rows import runner_rows
+
 __all__ = ["RateLimit", "Response", "AsyncResponse"]
 
 
@@ -133,6 +135,14 @@ class Response(_Base):
                 yield item
                 n += 1
 
+    def rows(self) -> Iterator[dict[str, Any]]:
+        """One flat row per runner, over every page: see :func:`~harness_racing.runner_rows`. For answers that hold
+        races with their runners, such as results, racecards, one race or a race day.
+
+        >>> pandas.DataFrame(hr.results.yesterday(country="SE").rows())
+        """
+        yield from runner_rows([self.data] if isinstance(self.data, dict) else self.items())
+
 
 class AsyncResponse(_Base):
     """One answer from :class:`~harness_racing.AsyncClient`. :meth:`items` is an async iterator over every page."""
@@ -166,3 +176,13 @@ class AsyncResponse(_Base):
                     return
                 yield item
                 n += 1
+
+    async def rows(self) -> AsyncIterator[dict[str, Any]]:
+        """As :meth:`Response.rows`, with ``async for``."""
+        if isinstance(self.data, dict):
+            for row in runner_rows([self.data]):
+                yield row
+            return
+        async for race in self.items():
+            for row in runner_rows([race]):
+                yield row
